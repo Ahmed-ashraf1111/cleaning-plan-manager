@@ -1,14 +1,49 @@
 import Fastify from 'fastify';
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import { ZodError } from 'zod';
+import { config } from './lib/config.js';
+import { HttpError } from './lib/errors.js';
+import { authRoutes } from './routes/auth.js';
 
 const app = Fastify({ logger: true });
+
+await app.register(helmet);
+await app.register(cors, { origin: true });
+await app.register(rateLimit, { max: 100, timeWindow: '1 minute' });
+
+// One error format for the whole API: { statusCode, error, message }
+app.setErrorHandler((err, _request, reply) => {
+  if (err instanceof ZodError) {
+    const message = err.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    return reply.code(400).send({ statusCode: 400, error: 'Bad Request', message });
+  }
+
+  if (err instanceof HttpError) {
+    return reply
+      .code(err.statusCode)
+      .send({ statusCode: err.statusCode, error: err.error, message: err.message });
+  }
+
+  const statusCode = (err as { statusCode?: number }).statusCode ?? 500;
+  const message = statusCode >= 500 ? 'Internal server error' : (err as Error).message;
+  if (statusCode >= 500) app.log.error(err);
+
+  return reply.code(statusCode).send({
+    statusCode,
+    error: statusCode >= 500 ? 'Internal Server Error' : 'Error',
+    message,
+  });
+});
 
 app.get('/health', async () => {
   return { status: 'ok' };
 });
 
-const port = 3000;
+await app.register(authRoutes);
 
-app.listen({ port, host: '0.0.0.0' }).catch((err) => {
+app.listen({ port: config.PORT, host: '0.0.0.0' }).catch((err) => {
   app.log.error(err);
   process.exit(1);
 });
