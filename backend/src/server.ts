@@ -9,6 +9,7 @@ import { HttpError } from './lib/errors.js';
 import { authRoutes } from './routes/auth.js';
 import { roomRoutes } from './routes/rooms.js';
 import { scanRoutes } from './routes/scans.js';
+import { reportRoutes } from './routes/reports.js';
 
 const app = Fastify({ logger: true });
 
@@ -48,6 +49,7 @@ app.get('/health', async () => {
 await app.register(authRoutes);
 await app.register(roomRoutes);
 await app.register(scanRoutes);
+await app.register(reportRoutes);
 
 app.listen({ port: config.PORT, host: '0.0.0.0' }).catch((err) => {
   app.log.error(err);
