@@ -1,12 +1,21 @@
 import { ActivityIndicator, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
 import { AuthProvider, useAuth } from "../context/auth";
+import { startAutoSync } from "../lib/queue";
 import { useTheme } from "../lib/theme";
 
 function RootNavigator() {
   const { user, loading } = useAuth();
   const theme = useTheme();
+
+  // Sync pending scans on login and whenever the connection comes back
+  useEffect(() => {
+    if (!user) return;
+    const unsubscribe = startAutoSync();
+    return () => unsubscribe();
+  }, [user]);
 
   if (loading) {
     return (

@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api, ApiError } from "../../lib/api";
 import { Theme, useTheme } from "../../lib/theme";
 import { Room, RoomStatus } from "../../lib/types";
+import { getPending, subscribeQueue } from "../../lib/queue";
 
 type StatusFilter = RoomStatus | "all";
 
@@ -158,6 +159,16 @@ export default function RoomsScreen() {
   const [search, setSearch] = useState("");
   const [floor, setFloor] = useState<number | "all">("all");
   const [status, setStatus] = useState<StatusFilter>("all");
+  const [pendingCount, setPendingCount] = useState(0);
+
+  // Keep the pending-sync badge in step with the offline queue
+  useEffect(() => {
+    const update = () => {
+      getPending().then((list) => setPendingCount(list.length));
+    };
+    update();
+    return subscribeQueue(update);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -252,6 +263,19 @@ export default function RoomsScreen() {
         ) : null}
       </View>
 
+      {pendingCount > 0 ? (
+        <View
+          style={[
+            styles.pending,
+            { backgroundColor: theme.card, borderColor: theme.warning },
+          ]}
+        >
+          <Text style={{ color: theme.warning, fontWeight: "700" }}>
+            {pendingCount} pending sync
+          </Text>
+        </View>
+      ) : null}
+
       <View style={{ paddingHorizontal: 20 }}>
         <TextInput
           value={search}
@@ -300,6 +324,15 @@ export default function RoomsScreen() {
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 14 },
+  pending: {
+    alignSelf: "flex-start",
+    marginLeft: 20,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
   title: { fontSize: 28, fontWeight: "700" },
   search: {
     borderWidth: 1,
