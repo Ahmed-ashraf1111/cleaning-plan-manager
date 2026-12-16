@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import NetInfo from "@react-native-community/netinfo";
 import * as Crypto from "expo-crypto";
+import { File } from "expo-file-system";
 import { api, ApiError } from "./api";
 
 export type ChecklistItem = { label: string; checked: boolean };
@@ -60,8 +61,10 @@ export async function enqueueScan(
 }
 
 async function uploadPhoto(scanId: string, uri: string) {
+  // File from expo-file-system implements Blob, so FormData accepts it
+ 
   const form = new FormData();
-  form.append("photo", { uri, name: `${scanId}.jpg`, type: "image/jpeg" } as unknown as Blob);
+  form.append("photo", new File(uri), `${scanId}.jpg`);
   await api(`/scans/${scanId}/photo`, { method: "POST", body: form });
 }
 
@@ -91,8 +94,9 @@ export async function syncPending(): Promise<number> {
       if (result && result.status !== "rejected" && scan.photoUri) {
         try {
           await uploadPhoto(scan.scanId, scan.photoUri);
-        } catch {
+        } catch (e) {
           // Photo failed, the scan itself is already stored
+ 
         }
       }
     }

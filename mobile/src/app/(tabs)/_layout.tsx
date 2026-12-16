@@ -5,7 +5,7 @@ import { useTheme } from "../../lib/theme";
 
 // Make the Rooms tab the default one when the tabs open
 export const unstable_settings = {
-  initialRouteName: "rooms",
+  anchor: "rooms",
 };
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
@@ -21,6 +21,7 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      backBehavior="initialRoute"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.primary,
