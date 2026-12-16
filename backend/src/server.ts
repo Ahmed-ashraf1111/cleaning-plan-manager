@@ -2,17 +2,20 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import multipart from '@fastify/multipart';
 import { ZodError } from 'zod';
 import { config } from './lib/config.js';
 import { HttpError } from './lib/errors.js';
 import { authRoutes } from './routes/auth.js';
 import { roomRoutes } from './routes/rooms.js';
+import { scanRoutes } from './routes/scans.js';
 
 const app = Fastify({ logger: true });
 
 await app.register(helmet);
 await app.register(cors, { origin: true });
 await app.register(rateLimit, { max: 100, timeWindow: '1 minute' });
+await app.register(multipart, { limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
 
 // One error format for the whole API: { statusCode, error, message }
 app.setErrorHandler((err, _request, reply) => {
@@ -44,6 +47,7 @@ app.get('/health', async () => {
 
 await app.register(authRoutes);
 await app.register(roomRoutes);
+await app.register(scanRoutes);
 
 app.listen({ port: config.PORT, host: '0.0.0.0' }).catch((err) => {
   app.log.error(err);
