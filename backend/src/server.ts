@@ -6,6 +6,7 @@ import { ZodError } from 'zod';
 import { config } from './lib/config.js';
 import { HttpError } from './lib/errors.js';
 import { authRoutes } from './routes/auth.js';
+import { roomRoutes } from './routes/rooms.js';
 
 const app = Fastify({ logger: true });
 
@@ -42,6 +43,7 @@ app.get('/health', async () => {
 });
 
 await app.register(authRoutes);
+await app.register(roomRoutes);
 
 app.listen({ port: config.PORT, host: '0.0.0.0' }).catch((err) => {
   app.log.error(err);
