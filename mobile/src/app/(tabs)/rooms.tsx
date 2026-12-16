@@ -15,7 +15,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api, ApiError } from "../../lib/api";
 import { Theme, useTheme } from "../../lib/theme";
 import { Room, RoomStatus } from "../../lib/types";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getPending, subscribeQueue } from "../../lib/queue";
+
+const ROOMS_CACHE_KEY = "rooms_cache";
 
 type StatusFilter = RoomStatus | "all";
 
@@ -175,8 +178,12 @@ export default function RoomsScreen() {
       const data = await api<Room[]>("/rooms/my");
       setRooms(data);
       setError("");
+      AsyncStorage.setItem(ROOMS_CACHE_KEY, JSON.stringify(data)).catch(() => {});
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Something went wrong");
+      // Fall back to the last saved list so the screen still works offline
+      const cached = await AsyncStorage.getItem(ROOMS_CACHE_KEY).catch(() => null);
+      if (cached) setRooms((current) => current ?? JSON.parse(cached));
     }
   }, []);
 
