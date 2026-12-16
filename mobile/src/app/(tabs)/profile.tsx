@@ -1,7 +1,7 @@
 import { Text, View } from "react-native";
-import { useAuth } from "../context/auth";
-import { useTheme } from "../lib/theme";
-import { Button } from "../components/ui";
+import { useAuth } from "../../context/auth";
+import { useTheme } from "../../lib/theme";
+import { Button } from "../../components/ui";
 
 export default function HomeScreen() {
   const { user, logout } = useAuth();
