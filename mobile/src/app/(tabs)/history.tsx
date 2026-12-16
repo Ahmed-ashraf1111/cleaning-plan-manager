@@ -206,12 +206,12 @@ export default function HistoryScreen() {
             <Text style={{ color: theme.danger, marginBottom: 10 }}>
               Could not refresh. Showing the last loaded history.
             </Text>
-          ) : null
+          ) : undefined
         }
         ListFooterComponent={
           loadingMore ? (
             <ActivityIndicator color={theme.primary} style={{ marginVertical: 16 }} />
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={
           <Message

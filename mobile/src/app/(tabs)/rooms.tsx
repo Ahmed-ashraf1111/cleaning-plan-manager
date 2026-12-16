@@ -247,7 +247,7 @@ export default function RoomsScreen() {
             <Text style={{ color: theme.danger, marginBottom: 10 }}>
               Offline or server unreachable. Showing the last loaded rooms.
             </Text>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={
           <Message

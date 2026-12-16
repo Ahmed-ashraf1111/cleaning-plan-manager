@@ -1,12 +1,18 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
+import { ColorValue } from "react-native";
 import { useTheme } from "../../lib/theme";
+
+// Make the Rooms tab the default one when the tabs open
+export const unstable_settings = {
+  initialRouteName: "rooms",
+};
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
 function icon(name: IconName) {
-  return ({ color, size }: { color: string; size: number }) => (
-    <Ionicons name={name} size={size} color={color} />
+  return ({ color, size }: { color: ColorValue; size: number }) => (
+    <Ionicons name={name} size={size} color={color as string} />
   );
 }
 
@@ -15,7 +21,6 @@ export default function TabsLayout() {
 
   return (
     <Tabs
-      initialRouteName="rooms"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.primary,
