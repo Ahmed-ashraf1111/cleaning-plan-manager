@@ -10,6 +10,7 @@ import { authRoutes } from './routes/auth.js';
 import { roomRoutes } from './routes/rooms.js';
 import { scanRoutes } from './routes/scans.js';
 import { reportRoutes } from './routes/reports.js';
+import { dashboardRoutes } from './routes/dashboard.js';
 
 const app = Fastify({ logger: true });
 
@@ -50,6 +51,7 @@ await app.register(authRoutes);
 await app.register(roomRoutes);
 await app.register(scanRoutes);
 await app.register(reportRoutes);
+await app.register(dashboardRoutes);
 
 app.listen({ port: config.PORT, host: '0.0.0.0' }).catch((err) => {
   app.log.error(err);
