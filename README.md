@@ -12,8 +12,8 @@ The project has three parts:
 
 ## Videos
 
-- Walkthrough (English, 4-5 min): TODO_ADD_LINK
-- Strength Showcase (2-3 min): TODO_ADD_LINK
+- Walkthrough (English, 4-5 min): https://drive.google.com/file/d/1e6eNj7pr7pIltNzKyQ0QMHuqAZyM0aps/view?usp=drive_link
+- Strength Showcase (2-3 min): https://drive.google.com/file/d/13TCLTDPQCiZf3AfU7LwbdEPMNts0vu2b/view?usp=drive_link
 
 ## Features
 
