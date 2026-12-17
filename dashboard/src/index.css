@@ -5,3 +5,110 @@
 body {
   margin: 0;
 }
+
+/* Registered property so the gradient angle can be animated */
+@property --login-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+/* Rotating glowing border around the login card */
+.login-border {
+  background: conic-gradient(
+    from var(--login-angle),
+    transparent 0deg,
+    transparent 90deg,
+    #14b8a6 150deg,
+    #8b5cf6 220deg,
+    #22d3ee 280deg,
+    transparent 340deg,
+    transparent 360deg
+  );
+  animation: login-spin 2.5s linear infinite;
+  box-shadow: 0 0 50px rgba(20, 184, 166, 0.45);
+}
+
+@keyframes login-spin {
+  to {
+    --login-angle: 360deg;
+  }
+}
+
+/* Soft blurred light orbs in the background */
+.login-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.login-orb-a {
+  width: 380px;
+  height: 380px;
+  background: #14b8a6;
+  top: -100px;
+  left: -100px;
+  animation: login-float 14s ease-in-out infinite;
+}
+
+.login-orb-b {
+  width: 320px;
+  height: 320px;
+  background: #8b5cf6;
+  bottom: -90px;
+  right: -90px;
+  animation: login-float 18s ease-in-out infinite reverse;
+}
+
+.login-orb-c {
+  width: 240px;
+  height: 240px;
+  background: #10b981;
+  top: 55%;
+  left: 55%;
+  animation: login-float 16s ease-in-out infinite;
+}
+
+@keyframes login-float {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(40px, -30px) scale(1.15);
+  }
+}
+
+/* Faint grid behind the card */
+.login-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(circle at center, black 30%, transparent 75%);
+}
+
+/* Error message shake */
+.login-shake {
+  animation: login-shake 0.4s ease-in-out;
+}
+
+@keyframes login-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
