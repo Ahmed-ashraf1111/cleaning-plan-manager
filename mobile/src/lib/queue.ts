@@ -62,7 +62,6 @@ export async function enqueueScan(
 
 async function uploadPhoto(scanId: string, uri: string) {
   // File from expo-file-system implements Blob, so FormData accepts it
- 
   const form = new FormData();
   form.append("photo", new File(uri), `${scanId}.jpg`);
   await api(`/scans/${scanId}/photo`, { method: "POST", body: form });
@@ -94,9 +93,8 @@ export async function syncPending(): Promise<number> {
       if (result && result.status !== "rejected" && scan.photoUri) {
         try {
           await uploadPhoto(scan.scanId, scan.photoUri);
-        } catch (e) {
+        } catch {
           // Photo failed, the scan itself is already stored
- 
         }
       }
     }

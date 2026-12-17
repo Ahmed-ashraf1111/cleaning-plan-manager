@@ -26,8 +26,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   let response: Response;
   try {
     response = await fetch(`${BASE_URL}${path}`, { ...options, headers });
-  } catch (e) {
- 
+  } catch {
     // Status 0 means the server could not be reached
     throw new ApiError(0, 'No connection. Check your network and try again.');
   }
