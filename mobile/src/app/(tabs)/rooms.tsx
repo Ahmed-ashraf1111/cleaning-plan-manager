@@ -19,6 +19,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api, ApiError } from "../../lib/api";
 import { Theme, useTheme } from "../../lib/theme";
 import { Room, RoomStatus } from "../../lib/types";
+import NetInfo from "@react-native-community/netinfo";
 import { getPending, subscribeQueue } from "../../lib/queue";
 import { notifyOverdue } from "../../lib/notify";
 
@@ -242,6 +243,31 @@ export default function RoomsScreen() {
   // The focus event can be missed right after login, so also load on mount
   useEffect(() => {
     load();
+  }, [load]);
+
+  // Keep trying every 3 seconds while the error message is showing
+  useEffect(() => {
+    if (!error) return;
+    const timer = setInterval(() => {
+      load();
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [error, load]);
+
+  // Reload the rooms when a queued scan finishes syncing
+  useEffect(() => {
+    return subscribeQueue(() => {
+      load();
+    });
+  }, [load]);
+
+  // Reload the rooms as soon as the connection comes back
+  useEffect(() => {
+    return NetInfo.addEventListener((state) => {
+      if (state.isConnected && state.isInternetReachable !== false) {
+        load();
+      }
+    });
   }, [load]);
   async function handleRefresh() {
     setRefreshing(true);

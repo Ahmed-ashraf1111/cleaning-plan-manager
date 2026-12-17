@@ -110,12 +110,27 @@ export async function syncPending(): Promise<number> {
   }
 }
 
-// Syncs on app start and whenever the connection comes back
+// Syncs on app start, whenever the connection comes back,
+// and retries every few seconds while scans are still waiting
 export function startAutoSync() {
   syncPending().catch(() => {});
-  return NetInfo.addEventListener((state) => {
+
+  const unsubscribe = NetInfo.addEventListener((state) => {
     if (state.isConnected && state.isInternetReachable !== false) {
       syncPending().catch(() => {});
     }
   });
+
+  const timer = setInterval(() => {
+    getPending()
+      .then((list) => {
+        if (list.length > 0) return syncPending();
+      })
+      .catch(() => {});
+  }, 3000);
+
+  return () => {
+    unsubscribe();
+    clearInterval(timer);
+  };
 }
