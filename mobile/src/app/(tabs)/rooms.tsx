@@ -20,6 +20,7 @@ import { api, ApiError } from "../../lib/api";
 import { Theme, useTheme } from "../../lib/theme";
 import { Room, RoomStatus } from "../../lib/types";
 import { getPending, subscribeQueue } from "../../lib/queue";
+import { notifyOverdue } from "../../lib/notify";
 
 const ROOMS_CACHE_KEY = "rooms_cache";
 
@@ -224,6 +225,7 @@ export default function RoomsScreen() {
       setRooms(data);
       setError("");
       AsyncStorage.setItem(ROOMS_CACHE_KEY, JSON.stringify(data)).catch(() => {});
+            notifyOverdue(data).catch(() => {});
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Something went wrong");
       // Fall back to the last saved list so the screen still works offline
