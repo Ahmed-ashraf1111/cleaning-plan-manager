@@ -22,8 +22,10 @@ The project has three parts:
 - Login, register and forgot password, JWT kept in SecureStore with auto logout
 - Today's rooms with search, floor and status filters, pull to refresh, skeletons and empty state
 - QR scan with expo-camera (a cleaning only counts after a scan), optional checklist, photo and confirmation screen
-- Offline scan buffer: scans are stored locally with a UUID and timestamp, shown as "pending sync", and synced automatically without duplicates
+- Offline scan buffer: scans are stored locally with a UUID and timestamp, shown as "pending sync", and synced automatically without duplicates. The original scan time is kept, even if the sync happens later
+- Local notification when a room becomes overdue (see the notes below)
 - Bottom tabs: Rooms, Scan, History, Profile
+- Redesigned UI that matches the dashboard (glowing login card, status badges), with light and dark mode that follow the phone setting
 
 **Dashboard (admin only)**
 
@@ -31,6 +33,7 @@ The project has three parts:
 - KPIs: cleanings today, overdue, staff on duty
 - Rooms and schedules: create and edit, generate and print QR codes, assign staff
 - Proof trail: filter by room, staff and period, photo preview, export to PDF and CSV
+- Live activity feed: new scans appear without a refresh (Supabase Realtime)
 - Responsive layout, skeletons, toasts, dark and light mode
 
 **Backend**
@@ -76,6 +79,8 @@ npm run dev
 
 Open http://localhost:5173.
 
+The live activity feed needs the `scans` table to be part of the `supabase_realtime` publication in your Supabase project.
+
 ### 3. Mobile
 
 ```
@@ -86,6 +91,23 @@ npx expo start
 ```
 
 Set `EXPO_PUBLIC_API_URL` to the LAN IP of your computer, for example `http://192.168.x.x:3000`. The phone and the computer must be on the same network. Scan the Expo QR code with Expo Go.
+
+On Windows, the firewall can block the phone from reaching the backend. If the app shows "Offline or server unreachable" while the phone has internet, allow inbound TCP on port 3000 (run in an Administrator command prompt):
+
+```
+netsh advfirewall firewall add rule name="Cleaning backend 3000" dir=in action=allow protocol=TCP localport=3000 profile=any
+```
+
+To check the connection, open `http://<your-computer-ip>:3000` in the phone browser. A "Route GET:/ not found" message means the server is reachable.
+
+## Notifications
+
+The overdue alert is a local notification. The app creates it on the phone when the rooms list loads and a room is overdue, and each room is announced once per day.
+
+Known limits:
+
+- It is not a remote push notification. Remote push needs a development build instead of Expo Go, so it was left out.
+- The alert only appears while the app is running and loads the rooms list. It does not wake the phone when the app is closed.
 
 ## Demo accounts
 
