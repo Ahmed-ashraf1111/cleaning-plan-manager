@@ -15,7 +15,10 @@ import { dashboardRoutes } from './routes/dashboard.js';
 const app = Fastify({ logger: true });
 
 await app.register(helmet);
-await app.register(cors, { origin: true });
+await app.register(cors, {
+  origin: true,
+  methods: ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+});
 await app.register(rateLimit, { max: 100, timeWindow: '1 minute' });
 await app.register(multipart, { limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
 
