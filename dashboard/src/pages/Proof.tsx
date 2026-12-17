@@ -183,7 +183,7 @@ export default function Proof() {
           <button
             onClick={() => exportProof("pdf")}
             disabled={exporting !== ""}
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-2 text-sm font-medium text-white shadow-md shadow-indigo-500/30 transition-all duration-200 hover:-translate-y-0.5 hover:from-indigo-600 hover:to-violet-600 hover:shadow-lg active:translate-y-0 disabled:opacity-50"
           >
             <FileText size={16} />
             {exporting === "pdf" ? "Exporting..." : "Export PDF"}
@@ -191,7 +191,7 @@ export default function Proof() {
           <button
             onClick={() => exportProof("csv")}
             disabled={exporting !== ""}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg border border-teal-300 px-3 py-2 text-sm font-medium text-teal-600 transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-600 hover:bg-teal-600 hover:text-white hover:shadow-md active:translate-y-0 disabled:opacity-50 dark:border-teal-900 dark:text-teal-400 dark:hover:bg-teal-600 dark:hover:text-white"
           >
             <Download size={16} />
             {exporting === "csv" ? "Exporting..." : "Export CSV"}
@@ -248,7 +248,7 @@ export default function Proof() {
 
         <button
           onClick={clearFilters}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-600 transition-all duration-200 hover:-translate-y-0.5 hover:border-red-600 hover:bg-red-600 hover:text-white hover:shadow-md active:translate-y-0 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-600 dark:hover:text-white"
         >
           <Search size={16} />
           Clear filters
@@ -304,7 +304,7 @@ export default function Proof() {
                   const list = scan.checklist ?? [];
                   const done = list.filter((c) => c.checked).length;
                   return (
-                    <tr key={scan.id} className="border-t border-slate-200 dark:border-slate-800">
+                    <tr key={scan.id} className="border-t border-slate-200 dark:border-slate-800 transition-colors duration-150 hover:bg-teal-50 dark:hover:bg-teal-950/40">
                       <td className="px-4 py-3">
                         {scan.rooms?.name ?? "-"}
                         {scan.rooms?.floor !== undefined ? (
@@ -352,14 +352,14 @@ export default function Proof() {
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1}
-              className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 disabled:opacity-40"
+              className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-500 hover:bg-teal-600 hover:text-white hover:shadow-md active:translate-y-0 disabled:pointer-events-none disabled:opacity-40"
             >
               Previous
             </button>
             <button
               onClick={() => setPage((p) => p + 1)}
               disabled={page >= totalPages}
-              className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 disabled:opacity-40"
+              className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-500 hover:bg-teal-600 hover:text-white hover:shadow-md active:translate-y-0 disabled:pointer-events-none disabled:opacity-40"
             >
               Next
             </button>
@@ -393,7 +393,7 @@ export default function Proof() {
                 missed.map((item) => (
                   <tr
                     key={`${item.scheduleId}-${item.date}`}
-                    className="border-t border-slate-200 dark:border-slate-800"
+                    className="border-t border-slate-200 dark:border-slate-800 transition-colors duration-150 hover:bg-red-50 dark:hover:bg-red-950/30"
                   >
                     <td className="px-4 py-3">
                       {item.room} (floor {item.floor})
