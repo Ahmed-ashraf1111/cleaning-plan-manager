@@ -1,56 +1,60 @@
-# Welcome to your Expo app 👋
+# Cleaning Plan Manager - Mobile App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Staff app for the Cleaning Plan Manager. Staff see today's rooms, scan the room QR code to prove a cleaning, and everything keeps working offline.
 
-## Get started
+## Stack
 
-1. Install dependencies
+Expo SDK 58, React Native, TypeScript, expo-router, expo-camera, expo-secure-store, AsyncStorage, NetInfo.
 
-   ```bash
-   npm install
-   ```
+## Setup
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+npm install
+copy .env.example .env
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Set `EXPO_PUBLIC_API_URL` in `.env` to the LAN IP of your computer, for example `http://192.168.x.x:3000`. The phone and the computer must be on the same Wi-Fi. Open Expo Go and scan the QR code from the terminal. The backend must be running.
 
-### Other setup steps
+## Environment variables
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| Variable              | Description                                           |
+| --------------------- | ----------------------------------------------------- |
+| `EXPO_PUBLIC_API_URL` | Base URL of the backend API, reachable from the phone |
 
-## Learn more
+## Features
 
-To learn more about developing your project with Expo, look at the following resources:
+- Login, register and forgot password
+- JWT stored in SecureStore, with auto logout when the token expires
+- Rooms tab: today's rooms with name, floor, time window and status (due, done, overdue), search, floor and status filters, pull to refresh, skeletons, empty and error states, cached for offline use
+- Scan tab: camera QR scan, optional checklist, photo upload, confirmation screen
+- Offline scan buffer: every scan gets a UUID and a timestamp and is saved locally. Pending scans show a "pending sync" badge and sync automatically when the connection returns, without duplicates (the backend ignores a repeated scan id)
+- History tab: past cleanings with pagination
+- Profile tab and logout
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Code structure
 
-## Join the community
+```
+src/
+  app/
+    _layout.tsx         root layout and auth redirect
+    login.tsx, register.tsx, forgot-password.tsx
+    (tabs)/             rooms, scan, history, profile
+  components/ui.tsx     shared UI pieces
+  context/auth.tsx      auth state and token handling
+  lib/api.ts            API client
+  lib/queue.ts          offline scan queue and sync
+  lib/theme.ts          colors for light and dark mode
+  lib/types.ts          shared types
+```
 
-Join our community of developers creating universal apps.
+## Technical decisions
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- Offline first: scans are written to local storage before any network call, so nothing is lost without internet.
+- Idempotent sync: each scan has a client generated UUID, so retrying a sync can never create a duplicate.
+- Tokens live in SecureStore, not AsyncStorage.
+- Rooms are cached locally so the list still opens in airplane mode.
+
+## Demo account
+
+staff@example.com / Staff@12345
