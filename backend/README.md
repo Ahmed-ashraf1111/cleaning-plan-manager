@@ -17,6 +17,10 @@ npm run dev
 
 The API runs on http://localhost:3000.
 
+The server listens on all network interfaces, so the mobile app can reach it from the same Wi-Fi. On Windows, allow inbound TCP on port 3000 if the phone cannot connect (run in an Administrator command prompt):
+
+netsh advfirewall firewall add rule name="Cleaning backend 3000" dir=in action=allow protocol=TCP localport=3000 profile=any
+
 ## Environment variables
 
 | Variable                   | Description                                                     |
@@ -89,3 +93,5 @@ src/
 - Photos go to a private storage bucket and are returned as signed URLs.
 - Audit log entries are chained with a hash so tampering can be detected.
 - Schedules use the Africa/Cairo timezone and the week starts on Saturday.
+- Offline scans keep their original scan time (`scanned_at`) and also store when they were synced (`synced_at`), and both appear in the PDF and CSV exports.
+- Exports are limited to 1000 rows per request.
