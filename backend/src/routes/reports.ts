@@ -45,7 +45,7 @@ function formatTime(value: string) {
 
 function checklistSummary(row: ProofRow) {
   const done = row.checklist.filter((item) => item.checked).length;
-  return `${done}/${row.checklist.length}`;
+  return `${done} of ${row.checklist.length}`;
 }
 
 // Quotes every cell and stops spreadsheet apps from running it as a formula
