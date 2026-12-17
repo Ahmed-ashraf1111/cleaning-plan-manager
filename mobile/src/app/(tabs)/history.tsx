@@ -11,11 +11,16 @@ import {
 } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import Reanimated, { FadeInDown } from "react-native-reanimated";
 import { api, ApiError } from "../../lib/api";
 import { useTheme } from "../../lib/theme";
 import { ScanPage, ScanRecord } from "../../lib/types";
 
 const PAGE_SIZE = 15;
+
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
 function formatDate(iso: string) {
   const d = new Date(iso);
@@ -28,37 +33,64 @@ function formatDate(iso: string) {
     hour: "2-digit",
     minute: "2-digit",
   });
-  return `${date}  |  ${time}`;
+  return `${date} · ${time}`;
 }
 
-function ScanCard({ scan }: { scan: ScanRecord }) {
+// Small label with an icon, used under each scan
+function Tag({ icon, text }: { icon: IconName; text: string }) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.tag, { backgroundColor: theme.glow }]}>
+      <Ionicons name={icon} size={13} color={theme.primary} />
+      <Text style={{ color: theme.primary, fontSize: 12, fontWeight: "600" }}>{text}</Text>
+    </View>
+  );
+}
+
+function ScanCard({ scan, index }: { scan: ScanRecord; index: number }) {
   const theme = useTheme();
   const done = scan.checklist.filter((c) => c.checked).length;
   return (
-    <View
-      style={[
-        styles.card,
-        { backgroundColor: theme.card, borderColor: theme.border },
-      ]}
-    >
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.roomName, { color: theme.text }]}>
-          {scan.rooms?.name ?? "Unknown room"}
-        </Text>
-        <Text style={{ color: theme.muted, marginTop: 4 }}>
-          {formatDate(scan.scanned_at)}
-        </Text>
-        <Text style={{ color: theme.muted, marginTop: 2 }}>
-          Checklist {done}/{scan.checklist.length}
-          {scan.photo_url ? "  |  Photo attached" : ""}
-        </Text>
-      </View>
-      <View style={[styles.badge, { borderColor: theme.success }]}>
-        <Text style={{ color: theme.success, fontWeight: "700", fontSize: 12 }}>
-          SYNCED
-        </Text>
-      </View>
-    </View>
+    <Reanimated.View entering={FadeInDown.delay(Math.min(index, 6) * 60).duration(400)}>
+      <Pressable
+        style={({ pressed }) => [
+          styles.card,
+          {
+            backgroundColor: theme.card,
+            borderColor: pressed ? theme.primary : theme.border,
+            transform: [{ scale: pressed ? 0.98 : 1 }],
+          },
+        ]}
+      >
+        <LinearGradient
+          colors={theme.gradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.topLine}
+        />
+        <View style={styles.cardRow}>
+          <LinearGradient colors={theme.gradient} style={styles.iconBox}>
+            <Ionicons name="sparkles" size={20} color="#FFFFFF" />
+          </LinearGradient>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.roomName, { color: theme.text }]}>
+              {scan.rooms?.name ?? "Unknown room"}
+            </Text>
+            <Text style={{ color: theme.muted, marginTop: 4, fontSize: 13 }}>
+              {formatDate(scan.scanned_at)}
+            </Text>
+            <View style={styles.tags}>
+              <Tag icon="checkbox-outline" text={`${done}/${scan.checklist.length}`} />
+              {scan.photo_url ? <Tag icon="camera-outline" text="Photo" /> : null}
+            </View>
+          </View>
+          <View style={[styles.badge, { backgroundColor: `${theme.success}22` }]}>
+            <Ionicons name="cloud-done-outline" size={14} color={theme.success} />
+            <Text style={{ color: theme.success, fontWeight: "700", fontSize: 12 }}>SYNCED</Text>
+          </View>
+        </View>
+      </Pressable>
+    </Reanimated.View>
   );
 }
 
@@ -93,11 +125,13 @@ function SkeletonList() {
 }
 
 function Message({
+  icon,
   title,
   body,
   actionLabel,
   onAction,
 }: {
+  icon: IconName;
   title: string;
   body: string;
   actionLabel?: string;
@@ -106,6 +140,9 @@ function Message({
   const theme = useTheme();
   return (
     <View style={styles.message}>
+      <View style={[styles.messageIcon, { backgroundColor: theme.glow }]}>
+        <Ionicons name={icon} size={30} color={theme.primary} />
+      </View>
       <Text style={{ color: theme.text, fontSize: 18, fontWeight: "700" }}>{title}</Text>
       <Text style={{ color: theme.muted, marginTop: 6, textAlign: "center" }}>{body}</Text>
       {actionLabel && onAction ? (
@@ -179,6 +216,7 @@ export default function HistoryScreen() {
     if (items === null) {
       return (
         <Message
+          icon="cloud-offline-outline"
           title="Could not load history"
           body={error}
           actionLabel="Try again"
@@ -190,7 +228,7 @@ export default function HistoryScreen() {
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <ScanCard scan={item} />}
+        renderItem={({ item, index }) => <ScanCard scan={item} index={index} />}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, flexGrow: 1 }}
         onEndReached={loadMore}
         onEndReachedThreshold={0.4}
@@ -215,6 +253,7 @@ export default function HistoryScreen() {
         }
         ListEmptyComponent={
           <Message
+            icon="time-outline"
             title="No cleanings yet"
             body="Scan a room QR code and your cleanings will show up here."
           />
@@ -228,9 +267,7 @@ export default function HistoryScreen() {
       <View style={styles.header}>
         <Text style={[styles.title, { color: theme.text }]}>History</Text>
         {items ? (
-          <Text style={{ color: theme.muted, marginTop: 4 }}>
-            {total} cleanings recorded
-          </Text>
+          <Text style={{ color: theme.muted, marginTop: 4 }}>{total} cleanings recorded</Text>
         ) : null}
       </View>
       <View style={{ flex: 1 }}>{renderBody()}</View>
@@ -240,23 +277,44 @@ export default function HistoryScreen() {
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 14 },
-  title: { fontSize: 28, fontWeight: "700" },
-  card: {
-    flexDirection: "row",
+  title: { fontSize: 28, fontWeight: "800" },
+  card: { borderWidth: 1, borderRadius: 18, marginBottom: 12, overflow: "hidden" },
+  topLine: { height: 4 },
+  cardRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
+  iconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 13,
     alignItems: "center",
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 10,
+    justifyContent: "center",
   },
   roomName: { fontSize: 17, fontWeight: "700" },
-  badge: {
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 10,
+  tags: { flexDirection: "row", gap: 6, marginTop: 8 },
+  tag: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    borderRadius: 20,
+    paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  skeleton: { height: 90, borderWidth: 1, borderRadius: 14, marginBottom: 10 },
+  badge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  skeleton: { height: 110, borderWidth: 1, borderRadius: 18, marginBottom: 12 },
   message: { flex: 1, alignItems: "center", justifyContent: "center", padding: 32 },
-  retry: { marginTop: 16, borderRadius: 10, paddingHorizontal: 22, paddingVertical: 12 },
+  messageIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  retry: { marginTop: 16, borderRadius: 12, paddingHorizontal: 22, paddingVertical: 12 },
 });
