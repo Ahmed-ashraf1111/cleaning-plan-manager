@@ -1,5 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
-import { Download, FileText, Search } from "lucide-react";
+import {
+  AlertCircle,
+  CalendarX,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Download,
+  FileText,
+  Filter,
+  Loader2,
+  X,
+} from "lucide-react";
 import { api, apiBlob, ApiError } from "../lib/api";
 
 type RoomOption = { id: string; name: string; floor: number | string };
@@ -40,6 +52,8 @@ type OverdueResponse = {
   missed: MissedItem[];
 };
 
+type ToastState = { msg: string; type: "success" | "error" } | null;
+
 const PAGE_SIZE = 15;
 
 // Turn a yyyy-mm-dd value from the date input into a full ISO datetime
@@ -51,6 +65,9 @@ function toIso(date: string, endOfDay: boolean) {
 function formatDate(value: string) {
   return new Date(value).toLocaleString("en-GB", { timeZone: "Africa/Cairo" });
 }
+
+const inputClass =
+  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition-all duration-200 focus:border-teal-500 focus:ring-4 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
 
 export default function Proof() {
   const [rooms, setRooms] = useState<RoomOption[]>([]);
@@ -67,12 +84,26 @@ export default function Proof() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [exporting, setExporting] = useState("");
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState<ToastState>(null);
+  const [preview, setPreview] = useState<ScanItem | null>(null);
 
-  function showToast(message: string) {
-    setToast(message);
-    setTimeout(() => setToast(""), 3000);
+  function showToast(msg: string, type: "success" | "error" = "success") {
+    setToast({ msg, type });
   }
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 3000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setPreview(null);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // Build the query string used by both the list and the export
   function buildFilters(withPaging: boolean) {
@@ -122,7 +153,7 @@ export default function Proof() {
         setStaff(staffList);
         setMissed(overdue.missed ?? []);
       } catch (e) {
-        showToast(e instanceof ApiError ? e.message : "Failed to load filters");
+        showToast(e instanceof ApiError ? e.message : "Failed to load filters", "error");
       }
     }
     loadStatic();
@@ -163,29 +194,30 @@ export default function Proof() {
 
       showToast(`${format.toUpperCase()} exported`);
     } catch (e) {
-      showToast(e instanceof ApiError ? e.message : "Export failed");
+      showToast(e instanceof ApiError ? e.message : "Export failed", "error");
     } finally {
       setExporting("");
     }
   }
 
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
-  const inputClass =
-    "w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100";
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">
-          Proof Trail
-        </h1>
+      <div className="rise-in flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Proof Trail</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Every verified cleaning, with photo evidence and export.
+          </p>
+        </div>
         <div className="flex gap-2">
           <button
             onClick={() => exportProof("pdf")}
             disabled={exporting !== ""}
             className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-2 text-sm font-medium text-white shadow-md shadow-indigo-500/30 transition-all duration-200 hover:-translate-y-0.5 hover:from-indigo-600 hover:to-violet-600 hover:shadow-lg active:translate-y-0 disabled:opacity-50"
           >
-            <FileText size={16} />
+            {exporting === "pdf" ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
             {exporting === "pdf" ? "Exporting..." : "Export PDF"}
           </button>
           <button
@@ -193,39 +225,48 @@ export default function Proof() {
             disabled={exporting !== ""}
             className="inline-flex items-center gap-2 rounded-lg border border-teal-300 px-3 py-2 text-sm font-medium text-teal-600 transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-600 hover:bg-teal-600 hover:text-white hover:shadow-md active:translate-y-0 disabled:opacity-50 dark:border-teal-900 dark:text-teal-400 dark:hover:bg-teal-600 dark:hover:text-white"
           >
-            <Download size={16} />
+            {exporting === "csv" ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
             {exporting === "csv" ? "Exporting..." : "Export CSV"}
           </button>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="grid gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
-        <select
-          className={inputClass}
-          value={roomId}
-          onChange={(e) => changeFilter(setRoomId, e.target.value)}
-        >
-          <option value="">All rooms</option>
-          {rooms.map((room) => (
-            <option key={room.id} value={room.id}>
-              {room.name}
-            </option>
-          ))}
-        </select>
+      <div
+        style={{ animationDelay: "80ms" }}
+        className="rise-in grid items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-2 lg:grid-cols-5"
+      >
+        <label className="block text-xs text-slate-500 dark:text-slate-400">
+          Room
+          <select
+            className={`${inputClass} mt-1`}
+            value={roomId}
+            onChange={(e) => changeFilter(setRoomId, e.target.value)}
+          >
+            <option value="">All rooms</option>
+            {rooms.map((room) => (
+              <option key={room.id} value={room.id}>
+                {room.name}
+              </option>
+            ))}
+          </select>
+        </label>
 
-        <select
-          className={inputClass}
-          value={userId}
-          onChange={(e) => changeFilter(setUserId, e.target.value)}
-        >
-          <option value="">All staff</option>
-          {staff.map((member) => (
-            <option key={member.id} value={member.id}>
-              {member.name}
-            </option>
-          ))}
-        </select>
+        <label className="block text-xs text-slate-500 dark:text-slate-400">
+          Staff
+          <select
+            className={`${inputClass} mt-1`}
+            value={userId}
+            onChange={(e) => changeFilter(setUserId, e.target.value)}
+          >
+            <option value="">All staff</option>
+            {staff.map((member) => (
+              <option key={member.id} value={member.id}>
+                {member.name}
+              </option>
+            ))}
+          </select>
+        </label>
 
         <label className="block text-xs text-slate-500 dark:text-slate-400">
           From
@@ -250,15 +291,18 @@ export default function Proof() {
           onClick={clearFilters}
           className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-600 transition-all duration-200 hover:-translate-y-0.5 hover:border-red-600 hover:bg-red-600 hover:text-white hover:shadow-md active:translate-y-0 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-600 dark:hover:text-white"
         >
-          <Search size={16} />
+          <Filter size={16} />
           Clear filters
         </button>
       </div>
 
       {/* Scans table */}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+      <div
+        style={{ animationDelay: "160ms" }}
+        className="rise-in overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+      >
         <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+          <thead className="bg-slate-50 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             <tr>
               <th className="px-4 py-3 font-medium">Room</th>
               <th className="px-4 py-3 font-medium">Staff</th>
@@ -282,19 +326,35 @@ export default function Proof() {
 
             {!loading && error ? (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-red-600">
-                  {error}
-                  <button onClick={loadScans} className="ml-3 underline">
-                    Retry
-                  </button>
+                <td colSpan={5} className="px-4 py-10">
+                  <div className="flex flex-col items-center gap-2 text-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-400">
+                      <AlertCircle size={24} />
+                    </div>
+                    <p className="font-medium text-red-600 dark:text-red-400">{error}</p>
+                    <button
+                      onClick={loadScans}
+                      className="rounded-lg border border-red-300 px-3 py-1.5 text-sm font-medium text-red-600 transition-all duration-200 hover:bg-red-600 hover:text-white dark:border-red-900 dark:text-red-400"
+                    >
+                      Retry
+                    </button>
+                  </div>
                 </td>
               </tr>
             ) : null}
 
             {!loading && !error && data && data.items.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
-                  No cleanings found for these filters.
+                <td colSpan={5} className="px-4 py-12">
+                  <div className="flex flex-col items-center gap-2 text-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-teal-100 text-teal-600 dark:bg-teal-950 dark:text-teal-400">
+                      <ClipboardList size={24} />
+                    </div>
+                    <p className="font-medium">No cleanings found</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                      Try changing or clearing the filters.
+                    </p>
+                  </div>
                 </td>
               </tr>
             ) : null}
@@ -303,33 +363,58 @@ export default function Proof() {
               ? data.items.map((scan) => {
                   const list = scan.checklist ?? [];
                   const done = list.filter((c) => c.checked).length;
+                  const allDone = list.length > 0 && done === list.length;
+                  const staffName = scan.profiles?.name ?? "-";
                   return (
-                    <tr key={scan.id} className="border-t border-slate-200 dark:border-slate-800 transition-colors duration-150 hover:bg-teal-50 dark:hover:bg-teal-950/40">
+                    <tr
+                      key={scan.id}
+                      className="border-t border-slate-200 transition-colors duration-150 hover:bg-teal-50 dark:border-slate-800 dark:hover:bg-teal-950/40"
+                    >
                       <td className="px-4 py-3">
-                        {scan.rooms?.name ?? "-"}
-                        {scan.rooms?.floor !== undefined ? (
-                          <span className="ml-1 text-slate-500">(floor {scan.rooms.floor})</span>
+                        <span className="font-medium">{scan.rooms?.name ?? "-"}</span>
+                        {scan.rooms?.floor !== undefined && scan.rooms?.floor !== null ? (
+                          <span className="ml-2 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                            F{scan.rooms.floor}
+                          </span>
                         ) : null}
                       </td>
-                      <td className="px-4 py-3">{scan.profiles?.name ?? "-"}</td>
-                      <td className="px-4 py-3">{formatDate(scan.scanned_at)}</td>
                       <td className="px-4 py-3">
-                        {list.length > 0 ? `${done}/${list.length}` : "-"}
+                        <div className="flex items-center gap-2">
+                          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 text-xs font-bold text-white">
+                            {staffName.charAt(0).toUpperCase()}
+                          </div>
+                          {staffName}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 tabular-nums">{formatDate(scan.scanned_at)}</td>
+                      <td className="px-4 py-3">
+                        {list.length > 0 ? (
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                              allDone
+                                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                                : "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
+                            }`}
+                          >
+                            {done}/{list.length}
+                          </span>
+                        ) : (
+                          "-"
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         {scan.photo_url ? (
-                          <a
-                            href={scan.photo_url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-indigo-600 hover:underline"
+                          <button
+                            onClick={() => setPreview(scan)}
+                            className="block rounded-lg transition-all duration-200 hover:scale-110 hover:shadow-lg"
+                            aria-label="Open photo"
                           >
                             <img
                               src={scan.photo_url}
                               alt="Cleaning proof"
-                              className="h-10 w-10 rounded object-cover"
+                              className="h-10 w-10 rounded-lg object-cover"
                             />
-                          </a>
+                          </button>
                         ) : (
                           "-"
                         )}
@@ -352,29 +437,29 @@ export default function Proof() {
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1}
-              className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-500 hover:bg-teal-600 hover:text-white hover:shadow-md active:translate-y-0 disabled:pointer-events-none disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-500 hover:bg-teal-600 hover:text-white hover:shadow-md active:translate-y-0 disabled:pointer-events-none disabled:opacity-40 dark:border-slate-700"
             >
-              Previous
+              <ChevronLeft size={16} /> Previous
             </button>
             <button
               onClick={() => setPage((p) => p + 1)}
               disabled={page >= totalPages}
-              className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-500 hover:bg-teal-600 hover:text-white hover:shadow-md active:translate-y-0 disabled:pointer-events-none disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-teal-500 hover:bg-teal-600 hover:text-white hover:shadow-md active:translate-y-0 disabled:pointer-events-none disabled:opacity-40 dark:border-slate-700"
             >
-              Next
+              Next <ChevronRight size={16} />
             </button>
           </div>
         </div>
       ) : null}
 
       {/* Missed cleanings */}
-      <div>
+      <div style={{ animationDelay: "240ms" }} className="rise-in">
         <h2 className="mb-3 text-lg font-semibold text-slate-900 dark:text-slate-100">
           Missed cleanings
         </h2>
-        <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+            <thead className="bg-slate-50 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               <tr>
                 <th className="px-4 py-3 font-medium">Room</th>
                 <th className="px-4 py-3 font-medium">Staff</th>
@@ -385,24 +470,35 @@ export default function Proof() {
             <tbody className="text-slate-800 dark:text-slate-200">
               {missed.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
-                    Nothing missed.
+                  <td colSpan={4} className="px-4 py-10">
+                    <div className="flex flex-col items-center gap-2 text-center">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
+                        <CheckCircle2 size={24} />
+                      </div>
+                      <p className="font-medium">Nothing missed</p>
+                    </div>
                   </td>
                 </tr>
               ) : (
                 missed.map((item) => (
                   <tr
                     key={`${item.scheduleId}-${item.date}`}
-                    className="border-t border-slate-200 dark:border-slate-800 transition-colors duration-150 hover:bg-red-50 dark:hover:bg-red-950/30"
+                    className="border-t border-slate-200 transition-colors duration-150 hover:bg-red-50 dark:border-slate-800 dark:hover:bg-red-950/30"
                   >
                     <td className="px-4 py-3">
-                      {item.room} (floor {item.floor})
+                      <div className="flex items-center gap-2">
+                        <CalendarX size={16} className="text-red-500" />
+                        <span className="font-medium">{item.room}</span>
+                        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                          F{item.floor}
+                        </span>
+                      </div>
                     </td>
                     <td className="px-4 py-3">{item.staff ?? "-"}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 tabular-nums">
                       {item.windowStart.slice(0, 5)} - {item.windowEnd.slice(0, 5)}
                     </td>
-                    <td className="px-4 py-3">{item.date}</td>
+                    <td className="px-4 py-3 tabular-nums">{item.date}</td>
                   </tr>
                 ))
               )}
@@ -411,9 +507,57 @@ export default function Proof() {
         </div>
       </div>
 
+      {/* Photo lightbox */}
+      {preview && preview.photo_url ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+          onClick={() => setPreview(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="rise-in w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-slate-900"
+          >
+            <div className="flex items-center justify-between px-5 py-3">
+              <div>
+                <p className="font-semibold text-slate-900 dark:text-slate-100">
+                  {preview.rooms?.name ?? "Cleaning proof"}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {preview.profiles?.name ?? "-"} - {formatDate(preview.scanned_at)}
+                </p>
+              </div>
+              <button
+                onClick={() => setPreview(null)}
+                aria-label="Close"
+                className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <img
+              src={preview.photo_url}
+              alt="Cleaning proof"
+              className="max-h-[70vh] w-full bg-slate-100 object-contain dark:bg-slate-950"
+            />
+          </div>
+        </div>
+      ) : null}
+
       {toast ? (
-        <div className="fixed bottom-4 right-4 z-[60] rounded-lg bg-slate-900 dark:bg-slate-100 px-4 py-3 text-sm text-white dark:text-slate-900 shadow-lg">
-          {toast}
+        <div
+          key={toast.msg}
+          className={`rise-in fixed bottom-4 right-4 z-[60] flex items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-xl ${
+            toast.type === "success"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+              : "border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+          }`}
+        >
+          {toast.type === "success" ? (
+            <CheckCircle2 size={18} className="text-emerald-500" />
+          ) : (
+            <AlertCircle size={18} className="text-red-500" />
+          )}
+          {toast.msg}
         </div>
       ) : null}
     </div>
