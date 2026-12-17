@@ -12,15 +12,19 @@ import {
 } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import Reanimated, { FadeInDown } from "react-native-reanimated";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api, ApiError } from "../../lib/api";
 import { Theme, useTheme } from "../../lib/theme";
 import { Room, RoomStatus } from "../../lib/types";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getPending, subscribeQueue } from "../../lib/queue";
 
 const ROOMS_CACHE_KEY = "rooms_cache";
 
 type StatusFilter = RoomStatus | "all";
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
 const STATUS_FILTERS: { key: StatusFilter; label: string }[] = [
   { key: "all", label: "All" },
@@ -29,10 +33,27 @@ const STATUS_FILTERS: { key: StatusFilter; label: string }[] = [
   { key: "overdue", label: "Overdue" },
 ];
 
-function statusColor(theme: Theme, status: RoomStatus) {
-  if (status === "done") return theme.success;
-  if (status === "overdue") return theme.danger;
-  return theme.warning;
+// Color, icon and gradient for each room status
+function statusStyle(theme: Theme, status: RoomStatus) {
+  if (status === "done") {
+    return {
+      color: theme.success,
+      icon: "checkmark-circle" as IconName,
+      gradient: ["#14B8A6", "#10B981"] as [string, string],
+    };
+  }
+  if (status === "overdue") {
+    return {
+      color: theme.danger,
+      icon: "alert-circle" as IconName,
+      gradient: ["#EF4444", "#F97316"] as [string, string],
+    };
+  }
+  return {
+    color: theme.warning,
+    icon: "time" as IconName,
+    gradient: ["#F59E0B", "#FBBF24"] as [string, string],
+  };
 }
 
 function Chip({
@@ -48,49 +69,68 @@ function Chip({
   return (
     <Pressable
       onPress={onPress}
-      style={[
-        styles.chip,
-        {
-          backgroundColor: active ? theme.primary : theme.card,
-          borderColor: active ? theme.primary : theme.border,
-        },
-      ]}
+      style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.95 : 1 }] })}
     >
-      <Text
-        style={{
-          color: active ? theme.onPrimary : theme.text,
-          fontWeight: "600",
-          fontSize: 13,
-        }}
+      <LinearGradient
+        colors={active ? theme.gradient : [theme.card, theme.card]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={[styles.chip, { borderColor: active ? "transparent" : theme.border }]}
       >
-        {label}
-      </Text>
+        <Text
+          style={{
+            color: active ? theme.onPrimary : theme.text,
+            fontWeight: "600",
+            fontSize: 13,
+          }}
+        >
+          {label}
+        </Text>
+      </LinearGradient>
     </Pressable>
   );
 }
 
-function RoomCard({ room }: { room: Room }) {
+function RoomCard({ room, index }: { room: Room; index: number }) {
   const theme = useTheme();
-  const color = statusColor(theme, room.status);
+  const look = statusStyle(theme, room.status);
   return (
-    <View
-      style={[
-        styles.card,
-        { backgroundColor: theme.card, borderColor: theme.border },
-      ]}
-    >
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.roomName, { color: theme.text }]}>{room.name}</Text>
-        <Text style={{ color: theme.muted, marginTop: 4 }}>
-          Floor {room.floor}  |  {room.windowStart} - {room.windowEnd}
-        </Text>
-      </View>
-      <View style={[styles.badge, { borderColor: color }]}>
-        <Text style={{ color, fontWeight: "700", fontSize: 12 }}>
-          {room.status.toUpperCase()}
-        </Text>
-      </View>
-    </View>
+    <Reanimated.View entering={FadeInDown.delay(Math.min(index, 6) * 60).duration(400)}>
+      <Pressable
+        style={({ pressed }) => [
+          styles.card,
+          {
+            backgroundColor: theme.card,
+            borderColor: pressed ? theme.primary : theme.border,
+            transform: [{ scale: pressed ? 0.98 : 1 }],
+          },
+        ]}
+      >
+        <LinearGradient
+          colors={look.gradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.topLine}
+        />
+        <View style={styles.cardRow}>
+          <LinearGradient colors={look.gradient} style={styles.iconBox}>
+            <Ionicons name="bed-outline" size={22} color="#FFFFFF" />
+          </LinearGradient>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.roomName, { color: theme.text }]}>{room.name}</Text>
+            <Text style={{ color: theme.muted, marginTop: 4, fontSize: 13 }}>
+              Floor {room.floor} · {room.windowStart} - {room.windowEnd}
+            </Text>
+          </View>
+          <View style={[styles.badge, { backgroundColor: `${look.color}22` }]}>
+            <Ionicons name={look.icon} size={14} color={look.color} />
+            <Text style={{ color: look.color, fontWeight: "700", fontSize: 12 }}>
+              {room.status.toUpperCase()}
+            </Text>
+          </View>
+        </View>
+      </Pressable>
+    </Reanimated.View>
   );
 }
 
@@ -125,11 +165,13 @@ function SkeletonList() {
 }
 
 function Message({
+  icon,
   title,
   body,
   actionLabel,
   onAction,
 }: {
+  icon: IconName;
   title: string;
   body: string;
   actionLabel?: string;
@@ -138,6 +180,9 @@ function Message({
   const theme = useTheme();
   return (
     <View style={styles.message}>
+      <View style={[styles.messageIcon, { backgroundColor: theme.glow }]}>
+        <Ionicons name={icon} size={30} color={theme.primary} />
+      </View>
       <Text style={{ color: theme.text, fontSize: 18, fontWeight: "700" }}>{title}</Text>
       <Text style={{ color: theme.muted, marginTop: 6, textAlign: "center" }}>{body}</Text>
       {actionLabel && onAction ? (
@@ -192,7 +237,10 @@ export default function RoomsScreen() {
       load();
     }, [load])
   );
-
+  // The focus event can be missed right after login, so also load on mount
+  useEffect(() => {
+    load();
+  }, [load]);
   async function handleRefresh() {
     setRefreshing(true);
     await load();
@@ -214,7 +262,9 @@ export default function RoomsScreen() {
     );
   }, [rooms, search, floor, status]);
 
+  const total = rooms?.length ?? 0;
   const doneCount = (rooms ?? []).filter((r) => r.status === "done").length;
+  const percent = total ? Math.round((doneCount / total) * 100) : 0;
   const loading = rooms === null && !error;
 
   function renderBody() {
@@ -222,6 +272,7 @@ export default function RoomsScreen() {
     if (rooms === null) {
       return (
         <Message
+          icon="cloud-offline-outline"
           title="Could not load rooms"
           body={error}
           actionLabel="Try again"
@@ -233,7 +284,7 @@ export default function RoomsScreen() {
       <FlatList
         data={visible}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <RoomCard room={item} />}
+        renderItem={({ item, index }) => <RoomCard room={item} index={index} />}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, flexGrow: 1 }}
         refreshControl={
           <RefreshControl
@@ -251,6 +302,7 @@ export default function RoomsScreen() {
         }
         ListEmptyComponent={
           <Message
+            icon="search-outline"
             title="No rooms found"
             body="Try changing the search or filters."
           />
@@ -264,9 +316,19 @@ export default function RoomsScreen() {
       <View style={styles.header}>
         <Text style={[styles.title, { color: theme.text }]}>Today's Rooms</Text>
         {rooms ? (
-          <Text style={{ color: theme.muted, marginTop: 4 }}>
-            {doneCount} of {rooms.length} cleaned
-          </Text>
+          <>
+            <Text style={{ color: theme.muted, marginTop: 4 }}>
+              {doneCount} of {total} cleaned
+            </Text>
+            <View style={[styles.progressTrack, { backgroundColor: theme.border }]}>
+              <LinearGradient
+                colors={theme.gradient}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={[styles.progressFill, { width: `${percent}%` }]}
+              />
+            </View>
+          </>
         ) : null}
       </View>
 
@@ -274,25 +336,26 @@ export default function RoomsScreen() {
         <View
           style={[
             styles.pending,
-            { backgroundColor: theme.card, borderColor: theme.warning },
+            { backgroundColor: `${theme.warning}22`, borderColor: theme.warning },
           ]}
         >
+          <Ionicons name="cloud-upload-outline" size={16} color={theme.warning} />
           <Text style={{ color: theme.warning, fontWeight: "700" }}>
             {pendingCount} pending sync
           </Text>
         </View>
       ) : null}
 
-      <View style={{ paddingHorizontal: 20 }}>
+      <View
+        style={[styles.search, { backgroundColor: theme.card, borderColor: theme.border }]}
+      >
+        <Ionicons name="search-outline" size={18} color={theme.muted} />
         <TextInput
           value={search}
           onChangeText={setSearch}
           placeholder="Search rooms"
           placeholderTextColor={theme.muted}
-          style={[
-            styles.search,
-            { color: theme.text, backgroundColor: theme.card, borderColor: theme.border },
-          ]}
+          style={[styles.searchInput, { color: theme.text }]}
         />
       </View>
 
@@ -331,23 +394,31 @@ export default function RoomsScreen() {
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 14 },
+  title: { fontSize: 28, fontWeight: "800" },
+  progressTrack: { height: 6, borderRadius: 3, marginTop: 10, overflow: "hidden" },
+  progressFill: { height: 6, borderRadius: 3 },
   pending: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     alignSelf: "flex-start",
     marginLeft: 20,
     marginBottom: 12,
     borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
-  title: { fontSize: 28, fontWeight: "700" },
   search: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginHorizontal: 20,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 14,
     paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
   },
+  searchInput: { flex: 1, paddingVertical: 12, fontSize: 16 },
   chipRow: { flexGrow: 0, marginTop: 12 },
   chip: {
     borderWidth: 1,
@@ -356,21 +427,38 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   card: {
-    flexDirection: "row",
-    alignItems: "center",
     borderWidth: 1,
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 10,
+    borderRadius: 18,
+    marginBottom: 12,
+    overflow: "hidden",
+  },
+  topLine: { height: 4 },
+  cardRow: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
+  iconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
   },
   roomName: { fontSize: 17, fontWeight: "700" },
   badge: {
-    borderWidth: 1,
-    borderRadius: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    borderRadius: 20,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: 5,
   },
-  skeleton: { height: 74, borderWidth: 1, borderRadius: 14, marginBottom: 10 },
+  skeleton: { height: 76, borderWidth: 1, borderRadius: 18, marginBottom: 12 },
   message: { flex: 1, alignItems: "center", justifyContent: "center", padding: 32 },
-  retry: { marginTop: 16, borderRadius: 10, paddingHorizontal: 22, paddingVertical: 12 },
+  messageIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  retry: { marginTop: 16, borderRadius: 12, paddingHorizontal: 22, paddingVertical: 12 },
 });
