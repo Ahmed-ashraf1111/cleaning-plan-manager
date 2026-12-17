@@ -10,6 +10,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../context/auth";
+import LiveFeed from "../components/LiveFeed";
 
 type Kpis = {
   cleaningsToday: number;
@@ -297,7 +298,7 @@ export default function Dashboard() {
           [0, 1, 2, 3].map((i) => <CardSkeleton key={i} />)
         ) : null}
       </div>
-
+      <LiveFeed onNewScan={load} />
       {report ? (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <EntryTable title="Overdue rooms" rows={report.overdue} showDate={false} danger delay={320} />
